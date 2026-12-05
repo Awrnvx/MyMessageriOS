@@ -472,7 +472,11 @@
         }
 
         .back-btn.jelly,
-        .clip-btn.jelly {
+        .avatar-btn.jelly,
+        .clip-btn.jelly,
+        .profile-back-btn.jelly,
+        .profile-edit-btn.jelly,
+        .profile-action.jelly {
             transition-property: background-color, transform;
         }
 
@@ -671,6 +675,8 @@
             align-items: center;
             justify-content: space-between;
             flex: none;
+            height: 56px;
+            padding: 8px 4px;
         }
 
         .profile-back-btn {
@@ -724,8 +730,9 @@
             background: rgba(255, 255, 255, 0.25);
         }
 
-        /* Аватар: анимируется от масштаба 1 к большому кругу.
-           Пружинный выезд — transform-origin по центру. */
+        /* Аватар: FLIP-анимация. Стартует ровно там, где аватарка в шапке,
+           и растягивается в большой круг. Начальные смещение и масштаб кладёт
+           JS в --avatar-tx/--avatar-ty/--avatar-scale при каждом открытии. */
         .profile-avatar-wrap {
             flex: none;
             display: flex;
@@ -744,14 +751,15 @@
             font-size: 110px;
             border: 3px solid rgba(255, 255, 255, 0.35);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-            transform: scale(0.3);
+            transform-origin: top left;
+            transform: translate(var(--avatar-tx, 0px), var(--avatar-ty, 0px)) scale(var(--avatar-scale, 0.18));
             opacity: 0;
-            transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1),
+            transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1),
                 opacity 0.3s ease;
         }
 
         .profile-overlay.open .profile-avatar {
-            transform: scale(1);
+            transform: translate(0, 0) scale(1);
             opacity: 1;
             transition-delay: 0.05s;
         }
@@ -1315,8 +1323,8 @@
 
         // -------------------------------------------------------------------
         // Оверлей профиля: клик по title-pill → анимация открытия.
-        // Аватарка: scale(0.3) → scale(1), name/actions/details появляются
-        // каскадом с задержкой 0.12s / 0.18s / 0.24s.
+        // Аватарка: FLIP — вычисляет реальную позицию маленькой аватарки в
+        // шапке, стартует оттуда и растягивается до большого круга.
         // -------------------------------------------------------------------
         const overlay = document.getElementById('profileOverlay');
         const backBtn = document.querySelector('.back-btn');
@@ -1333,6 +1341,30 @@
 
         function openProfile() {
             syncProfileAvatar();
+
+            // FLIP: измеряем финальную позицию аватара в оверлее (до transform)
+            // overlay visibility: hidden не ломает layout, поэтому getBoundingClientRect валиден.
+            const wrap = profileAvatar.parentElement;
+            const wrapRect = wrap.getBoundingClientRect();
+            const bigSize = profileAvatar.offsetWidth;
+            const bigLeft = wrapRect.left + (wrapRect.width - bigSize) / 2;
+            const bigTop = wrapRect.top;
+
+            // Стартовая позиция — маленькая аватарка в шапке
+            const smallRect = avatarEl.getBoundingClientRect();
+            const s = smallRect.width / bigSize;
+            const dx = smallRect.left - bigLeft;
+            const dy = smallRect.top - bigTop;
+
+            // Устанавливаем начальные переменные
+            profileAvatar.style.setProperty('--avatar-scale', s.toFixed(4));
+            profileAvatar.style.setProperty('--avatar-tx', dx.toFixed(2) + 'px');
+            profileAvatar.style.setProperty('--avatar-ty', dy.toFixed(2) + 'px');
+
+            // Принудительный reflow: браузер должен применить начальное состояние
+            // перед добавлением класса open.
+            void profileAvatar.offsetWidth;
+
             overlay.classList.add('open');
         }
 
@@ -1340,20 +1372,17 @@
             overlay.classList.remove('open');
         }
 
-        // Клик по title-pill открывает профиль (но не если это часть тяги jelly)
-        let titlePillDown = false;
-        title - pill.addEventListener('pointerdown', () => { titlePillDown = true; });
-        title - pill.addEventListener('pointerup', (e) => {
-            if (titlePillDown) {
-                // Проверяем: если был drag (jelly), не открываем
-                closeProfile();
-            }
-        });
-        title - pill.addEventListener('click', openProfile);
+        // Клик по title-pill открывает профиль
+        const titlePillEl = document.querySelector('.title-pill');
+        titlePillEl.addEventListener('click', openProfile);
 
         // Кнопка назад в шапке — тоже закрывает профиль
         backBtn.addEventListener('click', closeProfile);
         profileBackBtn.addEventListener('click', closeProfile);
+
+        // Jelly на все кнопки оверлея
+        document.querySelectorAll('.profile-back-btn, .profile-edit-btn, .profile-action')
+            .forEach((el) => attachJelly(el, { followPx: 10 }));
 
         inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
         inputEl.focus();
