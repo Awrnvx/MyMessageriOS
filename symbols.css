@@ -1,0 +1,69 @@
+/*
+ * Оригинальные иконки Apple SF Symbols (PNG из chris1111/SF-Symbols-Composer-PNG).
+ *
+ * PNG — белый глиф с альфа-каналом, поэтому используется как mask-image:
+ * цвет задаётся через currentColor и сам подстраивается под светлую/тёмную тему.
+ * Пропорции и оптика — родные, из SF Symbols (нормализация: tools/normalize-symbols.ps1).
+ */
+
+.sf {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: -0.18em;
+  background-color: currentColor;
+  -webkit-mask: var(--sf-icon) center / contain no-repeat;
+  mask: var(--sf-icon) center / contain no-repeat;
+}
+
+.sf--sm { width: 15px; height: 15px; }
+.sf--lg { width: 21px; height: 21px; }
+.sf--xl { width: 26px; height: 26px; }
+
+/* Навигация */
+.sf--back { --sf-icon: url("../assets/sf-symbols/chevron.left_norm.png"); }
+.sf--forward { --sf-icon: url("../assets/sf-symbols/chevron.right_norm.png"); }
+.sf--chevron { --sf-icon: url("../assets/sf-symbols/chevron.down_norm.png"); }
+.sf--reload { --sf-icon: url("../assets/sf-symbols/arrow.clockwise_norm.png"); }
+.sf--sidebar { --sf-icon: url("../assets/sf-symbols/sidebar.left_norm.png"); }
+.sf--open-external { --sf-icon: url("../assets/sf-symbols/arrow.up.forward.app_norm.png"); }
+
+/* Вкладки и обзор */
+.sf--tabs { --sf-icon: url("../assets/sf-symbols/square.on.square_norm.png"); }
+.sf--tab-duplicate { --sf-icon: url("../assets/sf-symbols/plus.square.on.square_norm.png"); }
+.sf--grid { --sf-icon: url("../assets/sf-symbols/square.grid.2x2_norm.png"); }
+
+/* Действия */
+.sf--plus { --sf-icon: url("../assets/sf-symbols/plus_norm.png"); }
+.sf--plus-square { --sf-icon: url("../assets/sf-symbols/plus.square.on.square_norm.png"); }
+.sf--share { --sf-icon: url("../assets/sf-symbols/square.and.arrow.up_norm.png"); }
+.sf--download { --sf-icon: url("../assets/sf-symbols/arrow.down.circle_norm.png"); }
+.sf--download-fill { --sf-icon: url("../assets/sf-symbols/arrow.down.circle.fill_norm.png"); }
+.sf--translate { --sf-icon: url("../assets/sf-symbols/translate_norm.png"); }
+.sf--search { --sf-icon: url("../assets/sf-symbols/magnifyingglass_norm.png"); }
+.sf--sliders { --sf-icon: url("../assets/sf-symbols/slider.horizontal.3_norm.png"); }
+.sf--gear { --sf-icon: url("../assets/sf-symbols/gearshape_norm.png"); }
+.sf--gear-fill { --sf-icon: url("../assets/sf-symbols/gearshape.fill_norm.png"); }
+.sf--ellipsis { --sf-icon: url("../assets/sf-symbols/ellipsis_norm.png"); }
+.sf--xmark-square { --sf-icon: url("../assets/sf-symbols/xmark.square_norm.png"); }
+.sf--close { --sf-icon: url("../assets/sf-symbols/multiply_norm.png"); }
+.sf--close-circle { --sf-icon: url("../assets/sf-symbols/multiply.circle.fill_norm.png"); }
+
+/* Медиа */
+.sf--play { --sf-icon: url("../assets/sf-symbols/play.fill_norm.png"); }
+.sf--pause { --sf-icon: url("../assets/sf-symbols/pause.fill_norm.png"); }
+.sf--plus-circle { --sf-icon: url("../assets/sf-symbols/plus.circle.fill_norm.png"); }
+
+/* Безопасность и статус */
+.sf--lock { --sf-icon: url("../assets/sf-symbols/lock.fill_norm.png"); }
+.sf--star { --sf-icon: url("../assets/sf-symbols/star_norm.png"); }
+.sf--star-fill { --sf-icon: url("../assets/sf-symbols/star.fill_norm.png"); }
+.sf--clock { --sf-icon: url("../assets/sf-symbols/clock_norm.png"); }
+.sf--book { --sf-icon: url("../assets/sf-symbols/book_norm.png"); }
+.sf--bookmark { --sf-icon: url("../assets/sf-symbols/bookmark_norm.png"); }
+.sf--speaker { --sf-icon: url("../assets/sf-symbols/speaker.wave.2_norm.png"); }
+.sf--speaker-3 { --sf-icon: url("../assets/sf-symbols/speaker.wave.3_norm.png"); }
+
+/* Иконки внутри строки: выравниваются по базовой линии текста */
+.sidebar__item .sf { color: var(--lgv-label-2); }

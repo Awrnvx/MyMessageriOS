@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Liquid Islands</title>
+
+    <!-- Оригинальные стили меню из not name: материал Liquid Glass и SF Symbols -->
+    <link rel="stylesheet" href="vendor/liquid-glass.css" />
+    <link rel="stylesheet" href="symbols.css" />
+
     <style>
         * {
             margin: 0;
@@ -478,6 +483,34 @@
         .profile-edit-btn.jelly,
         .profile-action.jelly {
             transition-property: background-color, transform;
+        }
+
+        /* -------------------------------------------------------------------
+         * Меню — точь-в-точь из not name (styles/browser.css): материал меню
+         * плотнее островков, чтобы текст пунктов читался над любым фоном.
+         * Позицию задаёт JS перед открытием (меню висит над кнопкой «…»).
+         * ------------------------------------------------------------------- */
+        .app-menu {
+            --lg-radius: 22px;
+            --lg-blur: 26px;
+            --lg-saturate: 1.9;
+            --chrome-fill: rgb(28 28 32);
+            --lg-fill: color-mix(in srgb, var(--chrome-fill) calc(var(--lg-fill-k) * 64%), transparent);
+            --lg-brightness: 0.94;
+            position: fixed;
+            top: 150px;
+            right: 10px;
+            z-index: 200;
+            min-width: 248px;
+        }
+
+        /* Jelly на пункты контекстного меню — набухают при нажатии */
+        .lg-menu__item.jelly {
+            transition-property: background-color;
+        }
+
+        .app-menu[hidden] {
+            display: none;
         }
 
         /* Капсула имени центрируется через absolute + translateX(-50%), поэтому
@@ -1008,6 +1041,28 @@
             </div>
         </div>
 
+        <!-- Меню по кнопке «три точки» из оверлея -->
+        <div class="lg lg-lens lg-menu app-menu" id="appMenu" role="menu" hidden>
+            <div class="lg-menu__content">
+                <button class="lg-menu__item" role="menuitem" data-action="profile">
+                    <span class="sf sf--book"></span>Профиль
+                </button>
+                <button class="lg-menu__item" role="menuitem" data-action="search">
+                    <span class="sf sf--search"></span>Поиск в чате
+                </button>
+                <button class="lg-menu__item" role="menuitem" data-action="mute">
+                    <span class="sf sf--speaker"></span>Без звука
+                </button>
+                <div class="lg-menu__sep"></div>
+                <button class="lg-menu__item" role="menuitem" data-action="clear">
+                    <span class="sf sf--xmark-square"></span>Очистить историю
+                </button>
+                <button class="lg-menu__item" role="menuitem" data-action="delete">
+                    <span class="sf sf--close-circle"></span>Удалить чат
+                </button>
+            </div>
+        </div>
+
         <!-- ШАПКА -->
         <div class="top-bar">
             <!-- Кнопка Назад -->
@@ -1380,9 +1435,127 @@
         backBtn.addEventListener('click', closeProfile);
         profileBackBtn.addEventListener('click', closeProfile);
 
-        // Jelly на все кнопки оверлея
+        // Jelly на кнопки оверлея, кроме More — она участвует в морфинге
         document.querySelectorAll('.profile-back-btn, .profile-edit-btn, .profile-action')
-            .forEach((el) => attachJelly(el, { followPx: 10 }));
+            .forEach((el) => {
+                if (el.getAttribute('aria-label') === 'More') return;
+                attachJelly(el, { followPx: 10 });
+            });
+
+        // -------------------------------------------------------------------
+        // Меню действий (морфинг из кнопки «More» — три точки в оверлее)
+        // -------------------------------------------------------------------
+        const appMenu = document.getElementById('appMenu');
+        const moreBtn = document.querySelector('.profile-action[aria-label="More"]');
+        let menuController = null;
+
+        /** Пружина открытия: bounce 0.4 — панель заметно перелетает цель. */
+        const OPEN_SPRING = { response: 0.46, dampingRatio: 0.6 };
+        const CLOSE_SPRING = { response: 0.28, dampingRatio: 1 };
+
+        function radiusOf(el) {
+            const raw = getComputedStyle(el).borderTopLeftRadius.split(' ')[0];
+            const value = parseFloat(raw) || 0;
+            return raw.endsWith('%') ? value / 100 * Math.min(el.offsetWidth, el.offsetHeight) : value;
+        }
+
+        function openMenu(source) {
+            // Повторный клик по кнопке — закрыть меню
+            if (menuController) {
+                menuController.close();
+                menuController = null;
+                return;
+            }
+
+            appMenu.hidden = false;
+            appMenu.classList.add('open');
+
+            // Jelly на пункты меню (оверлей появляется, элементы становятся видимыми)
+            appMenu.querySelectorAll('.lg-menu__item')
+                .forEach((el) => attachJelly(el, { followPx: 10, maxScale: 1.03 }));
+
+            const s = source.getBoundingClientRect();
+            const p = appMenu.getBoundingClientRect();
+            const r0 = Math.min(s.width, s.height) / 2;
+            const r1 = radiusOf(appMenu);
+
+            const progress = new Spring(0, OPEN_SPRING);
+            source.setAttribute('aria-expanded', 'true');
+
+            const render = () => {
+                const t = progress.value;
+                const x = lerp(s.left, p.left, t) - p.left;
+                const y = lerp(s.top, p.top, t) - p.top;
+                const kx = Math.max(0.05, lerp(s.width, p.width, t) / p.width);
+                const ky = Math.max(0.05, lerp(s.height, p.height, t) / p.height);
+                const r = lerp(r0, r1, clamp(t, 0, 1));
+
+                appMenu.style.transform = `translate(${x}px, ${y}px) scale(${kx}, ${ky})`;
+                appMenu.style.borderRadius = `${(r / kx).toFixed(2)}px / ${(r / ky).toFixed(2)}px`;
+                source.style.opacity = t > 0.02 ? '0' : '';
+
+                const content = appMenu.querySelector('.lg-menu__content');
+                if (content) {
+                    content.style.transform = `scale(${1 / kx}, ${1 / ky})`;
+                    content.style.opacity = clamp((t - 0.5) / 0.5, 0, 1);
+                }
+            };
+
+            const drv = springDriver(render);
+            drv.add(progress);
+            progress.target = 1;
+            render();
+            drv.kick();
+
+            let closing = false;
+
+            const finishClose = () => {
+                appMenu.hidden = true;
+                appMenu.classList.remove('open');
+                for (const prop of ['transform', 'borderRadius', 'opacity']) appMenu.style[prop] = '';
+                const content = appMenu.querySelector('.lg-menu__content');
+                if (content) { content.style.transform = ''; content.style.opacity = ''; }
+                source.style.opacity = '';
+                source.removeAttribute('aria-expanded');
+                document.removeEventListener('pointerdown', outside, true);
+                document.removeEventListener('keydown', esc);
+                menuController = null;
+            };
+
+            menuController = {
+                close: () => {
+                    if (closing) return;
+                    closing = true;
+                    progress.configure(CLOSE_SPRING).target = 0;
+                    drv.kick();
+                    const check = () => (progress.atRest ? finishClose() : requestAnimationFrame(check));
+                    requestAnimationFrame(check);
+                },
+            };
+
+            const outside = (e) => {
+                if (!appMenu.contains(e.target) && !source.contains(e.target)) menuController.close();
+            };
+            const esc = (e) => { if (e.key === 'Escape') menuController.close(); };
+
+            document.addEventListener('pointerdown', outside, true);
+            document.addEventListener('keydown', esc);
+        }
+
+        // Кнопка "More" (три точки) открывает меню
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMenu(moreBtn);
+        });
+
+        // Обработка действий меню
+        appMenu.addEventListener('click', (event) => {
+            const item = event.target.closest('.lg-menu__item');
+            if (!item) return;
+            const action = item.dataset.action;
+            console.log('menu action:', action);
+            if (menuController) menuController.close();
+        });
 
         inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
         inputEl.focus();
