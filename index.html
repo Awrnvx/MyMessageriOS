@@ -434,6 +434,8 @@
          * ------------------------------------------------------------------- */
         .jelly {
             position: relative;
+            touch-action: none;
+            /* не даём жесту скролла отменить pointer-события на тач-экране */
         }
 
         /* Блик следует за курсором: координаты задаёт JS через --jelly-x/--jelly-y.
@@ -498,8 +500,7 @@
             --lg-fill: color-mix(in srgb, var(--chrome-fill) calc(var(--lg-fill-k) * 64%), transparent);
             --lg-brightness: 0.94;
             position: fixed;
-            top: 150px;
-            right: 10px;
+            right: 16px;
             z-index: 200;
             min-width: 248px;
         }
@@ -1467,8 +1468,24 @@
                 return;
             }
 
+            // Позиционируем меню строго под кнопкой-источником
+            const srcRect = source.getBoundingClientRect();
+            appMenu.style.top = '';
+            appMenu.style.bottom = '';
+            appMenu.style.right = 'auto';
             appMenu.hidden = false;
             appMenu.classList.add('open');
+
+            const menuW = appMenu.offsetWidth;
+            const menuH = appMenu.offsetHeight;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            let left = srcRect.right - menuW; // выровнять по правому краю кнопки
+            left = Math.max(8, Math.min(left, vw - menuW - 8));
+            let top = srcRect.bottom + 8;     // снизу под кнопкой
+            if (top + menuH > vh - 8) top = Math.max(8, srcRect.top - menuH - 8); // если не влезает — над кнопкой
+            appMenu.style.left = `${left}px`;
+            appMenu.style.top = `${top}px`;
 
             // Jelly на пункты меню (оверлей появляется, элементы становятся видимыми)
             appMenu.querySelectorAll('.lg-menu__item')
